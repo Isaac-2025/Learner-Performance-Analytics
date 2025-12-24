@@ -1,0 +1,1158 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Ghana School Performance Analyzer</title>
+    
+    <!-- Bootstrap CSS -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    
+    <!-- SheetJS for Excel parsing -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+    
+    <!-- jsPDF for PDF generation -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.5.28/jspdf.plugin.autotable.min.js"></script>
+    
+    <!-- Custom CSS -->
+    <style>
+        :root {
+            --primary-color: #0d6efd;
+            --secondary-color: #198754;
+            --accent-color: #ffc107;
+            --light-bg: #f8f9fa;
+            --border-color: #dee2e6;
+        }
+        
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: #f5f7fb;
+            color: #333;
+        }
+        
+        .header-section {
+            background: linear-gradient(135deg, #0d6efd 0%, #198754 100%);
+            color: white;
+            padding: 2rem 0;
+            border-radius: 0 0 15px 15px;
+            margin-bottom: 2rem;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+        }
+        
+        .header-section h1 {
+            font-weight: 700;
+        }
+        
+        .header-section p {
+            opacity: 0.9;
+        }
+        
+        .card {
+            border-radius: 10px;
+            border: none;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.05);
+            margin-bottom: 1.5rem;
+            transition: transform 0.3s;
+        }
+        
+        .card:hover {
+            transform: translateY(-5px);
+        }
+        
+        .card-header {
+            background-color: var(--primary-color);
+            color: white;
+            font-weight: 600;
+            border-radius: 10px 10px 0 0 !important;
+            padding: 1rem 1.25rem;
+        }
+        
+        .card-primary .card-header {
+            background-color: var(--primary-color);
+        }
+        
+        .card-success .card-header {
+            background-color: var(--secondary-color);
+        }
+        
+        .card-warning .card-header {
+            background-color: var(--accent-color);
+            color: #333;
+        }
+        
+        .upload-area {
+            border: 3px dashed #0d6efd;
+            border-radius: 10px;
+            padding: 3rem 1rem;
+            text-align: center;
+            background-color: rgba(13, 110, 253, 0.05);
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+        
+        .upload-area:hover {
+            background-color: rgba(13, 110, 253, 0.1);
+        }
+        
+        .upload-icon {
+            font-size: 3.5rem;
+            color: var(--primary-color);
+            margin-bottom: 1rem;
+        }
+        
+        .subject-table th {
+            background-color: #f1f5fd;
+        }
+        
+        .insight-box {
+            background-color: #f0f7ff;
+            border-left: 4px solid var(--primary-color);
+            padding: 1rem;
+            margin-bottom: 1rem;
+            border-radius: 0 5px 5px 0;
+        }
+        
+        .insight-box.warning {
+            background-color: #fff8e1;
+            border-left-color: var(--accent-color);
+        }
+        
+        .insight-box.success {
+            background-color: #e8f5e9;
+            border-left-color: var(--secondary-color);
+        }
+        
+        .stat-card {
+            text-align: center;
+            padding: 1rem;
+            border-radius: 8px;
+            margin-bottom: 1rem;
+        }
+        
+        .stat-card .stat-value {
+            font-size: 2rem;
+            font-weight: 700;
+            color: var(--primary-color);
+        }
+        
+        .stat-card .stat-label {
+            font-size: 0.9rem;
+            color: #666;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+        
+        .btn-export {
+            background-color: var(--secondary-color);
+            color: white;
+            font-weight: 600;
+            padding: 0.75rem 2rem;
+            border-radius: 8px;
+            border: none;
+            transition: all 0.3s;
+        }
+        
+        .btn-export:hover {
+            background-color: #157347;
+            transform: translateY(-2px);
+            box-shadow: 0 4px 8px rgba(0,0,0,0.1);
+        }
+        
+        .footer {
+            background-color: #f8f9fa;
+            padding: 2rem 0;
+            margin-top: 3rem;
+            border-top: 1px solid var(--border-color);
+            text-align: center;
+            color: #666;
+        }
+        
+        .sample-data-section {
+            background-color: #f8f9fa;
+            border-radius: 10px;
+            padding: 1.5rem;
+            margin-top: 2rem;
+        }
+        
+        .chart-container {
+            position: relative;
+            height: 300px;
+            margin-bottom: 1rem;
+        }
+        
+        @media (max-width: 768px) {
+            .header-section {
+                padding: 1.5rem 0;
+            }
+            
+            .chart-container {
+                height: 250px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <!-- Header Section -->
+    <header class="header-section">
+        <div class="container">
+            <div class="row align-items-center">
+                <div class="col-md-8">
+                    <h1>📊 Learner Performance Analytics</h1>
+                    <p class="lead">A tool for Ghanaian basic schools to analyze test scores and generate actionable insights aligned with GES/WAEC assessment practices</p>
+                </div>
+                <div class="col-md-4 text-md-end">
+                    <img src="data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iNjAiIGhlaWdodD0iNjAiIHZpZXdCb3g9IjAgMCAyNCAyNCIgZmlsbD0ibm9uZSIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIj4KPHBhdGggZD0iTTE5IDNINUMzLjkgMyAzIDMuOSAzIDVWMTlDNSAyMC4xIDUuOSAyMSA3IDIxSDE5QzIwLjEgMjEgMjEgMjAuMSAyMSAxOVY1QzIxIDMuOSAyMC4xIDMgMTkgM1pNOSA4QzkuNTUyMjggOCAxMCA4LjQ0Nzc3IDEwIDlWMTRDMTAgMTQuNTUyMyA5LjU1MjI4IDE1IDkgMTVDOC40NDc3MiAxNSA4IDE0LjU1MjMgOCAxNFY5QzggOC40NDc3NyA4LjQ0NzcyIDggOSA4Wk0xNiA4QzE2LjU1MjMgOCAxNyA4LjQ0Nzc3IDE3IDlWMTRDMTcgMTQuNTUyMyAxNi41NTIzIDE1IDE2IDE1QzE1LjQ0NzcgMTUgMTUgMTQuNTUyMyAxNSAxNFY5QzE1IDguNDQ3NzcgMTUuNDQ3NyA4IDE2IDhaTTUgNUgxOVYxOEg1VjVaIiBmaWxsPSJ3aGl0ZSIvPgo8L3N2Zz4K" alt="Analytics Icon" class="img-fluid" style="max-height: 80px;">
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Content -->
+    <main class="container">
+        <!-- Upload Section -->
+        <section class="mb-5">
+            <div class="card card-primary">
+                <div class="card-header">
+                    <h2 class="h4 mb-0">Step 1: Upload Excel File with Test Scores</h2>
+                </div>
+                <div class="card-body">
+                    <div class="row">
+                        <div class="col-md-8">
+                            <div id="uploadArea" class="upload-area">
+                                <div class="upload-icon">📁</div>
+                                <h3>Drag & Drop or Click to Upload</h3>
+                                <p class="text-muted">Upload an Excel (.xlsx) file containing learners' test scores</p>
+                                <p class="small text-muted">First column should contain student names, remaining columns contain subject scores</p>
+                                <input type="file" id="fileInput" class="d-none" accept=".xlsx, .xls">
+                                <button id="uploadBtn" class="btn btn-primary btn-lg mt-2">Browse Files</button>
+                            </div>
+                        </div>
+                        <div class="col-md-4">
+                            <div class="sample-data-section">
+                                <h5>📋 Sample Excel Format</h5>
+                                <p class="small">First row is headers, first column is student names:</p>
+                                <table class="table table-sm table-bordered">
+                                    <thead>
+                                        <tr>
+                                            <th>Student Name</th>
+                                            <th>Math</th>
+                                            <th>English</th>
+                                            <th>Science</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        <tr>
+                                            <td>Ama</td>
+                                            <td>65</td>
+                                            <td>72</td>
+                                            <td>58</td>
+                                        </tr>
+                                        <tr>
+                                            <td>Kojo</td>
+                                            <td>40</td>
+                                            <td>55</td>
+                                            <td>49</td>
+                                        </tr>
+                                    </tbody>
+                                </table>
+                                <button id="loadSampleData" class="btn btn-outline-primary btn-sm">Try Sample Data</button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Dashboard (Initially Hidden) -->
+        <section id="dashboardSection" class="d-none">
+            <!-- Summary Stats -->
+            <div class="row mb-4">
+                <div class="col-md-3 col-sm-6">
+                    <div class="stat-card bg-white">
+                        <div class="stat-value" id="statLearners">0</div>
+                        <div class="stat-label">Total Learners</div>
+                    </div>
+                </div>
+                <div class="col-md-3 col-sm-6">
+                    <div class="stat-card bg-white">
+                        <div class="stat-value" id="statSubjects">0</div>
+                        <div class="stat-label">Subjects</div>
+                    </div>
+                </div>
+                <div class="col-md-3 col-sm-6">
+                    <div class="stat-card bg-white">
+                        <div class="stat-value" id="statPassRate">0%</div>
+                        <div class="stat-label">Overall Pass Rate</div>
+                    </div>
+                </div>
+                <div class="col-md-3 col-sm-6">
+                    <div class="stat-card bg-white">
+                        <div class="stat-value" id="statAvgScore">0</div>
+                        <div class="stat-label">Average Score</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Charts and Insights -->
+            <div class="row mb-4">
+                <div class="col-lg-8">
+                    <div class="card">
+                        <div class="card-header">
+                            <h3 class="h5 mb-0">Subject Performance Overview</h3>
+                        </div>
+                        <div class="card-body">
+                            <div class="chart-container">
+                                <canvas id="subjectBarChart"></canvas>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-lg-4">
+                    <div class="card">
+                        <div class="card-header">
+                            <h3 class="h5 mb-0">Pass/Fail Distribution</h3>
+                        </div>
+                        <div class="card-body">
+                            <div class="chart-container">
+                                <canvas id="passFailChart"></canvas>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Subject Analysis Table -->
+            <div class="row mb-4">
+                <div class="col-12">
+                    <div class="card">
+                        <div class="card-header">
+                            <h3 class="h5 mb-0">Detailed Subject Analysis</h3>
+                        </div>
+                        <div class="card-body">
+                            <div class="table-responsive">
+                                <table class="table table-hover subject-table" id="subjectAnalysisTable">
+                                    <thead>
+                                        <tr>
+                                            <th>Subject</th>
+                                            <th>Mean</th>
+                                            <th>Median</th>
+                                            <th>Mode</th>
+                                            <th>Highest</th>
+                                            <th>Lowest</th>
+                                            <th>Pass %</th>
+                                            <th>Pass/Fail</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="subjectAnalysisBody">
+                                        <!-- Will be populated by JavaScript -->
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Insights and Recommendations -->
+            <div class="row mb-4">
+                <div class="col-md-8">
+                    <div class="card card-warning">
+                        <div class="card-header">
+                            <h3 class="h5 mb-0">📈 Automated Insights & Recommendations</h3>
+                        </div>
+                        <div class="card-body">
+                            <div id="insightsContainer">
+                                <!-- Will be populated by JavaScript -->
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-4">
+                    <div class="card card-success">
+                        <div class="card-header">
+                            <h3 class="h5 mb-0">📥 Export Report</h3>
+                        </div>
+                        <div class="card-body text-center">
+                            <p>Generate a comprehensive PDF report for school administrators</p>
+                            <button id="exportPdfBtn" class="btn-export">
+                                Download PDF Report
+                            </button>
+                            <p class="small text-muted mt-2">Includes analysis summary, charts, and recommendations</p>
+                        </div>
+                    </div>
+                    
+                    <!-- Instructions -->
+                    <div class="card mt-3">
+                        <div class="card-header">
+                            <h3 class="h5 mb-0">ℹ️ How to Use</h3>
+                        </div>
+                        <div class="card-body">
+                            <ol class="small ps-3">
+                                <li>Prepare Excel file with student names in first column</li>
+                                <li>Upload using the drag & drop area or browse button</li>
+                                <li>Review the automatic analysis and insights</li>
+                                <li>Download PDF report for records</li>
+                            </ol>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <!-- Footer -->
+    <footer class="footer">
+        <div class="container">
+            <p>Learner Performance Analytics Tool • Designed for Ghana Basic Schools (Upper Primary & JHS)</p>
+            <p class="small">Aligned with GES/WAEC assessment practices • No data is stored or sent to servers</p>
+        </div>
+    </footer>
+
+    <!-- JavaScript -->
+    <script>
+        // Global variables to store analysis data
+        let analysisData = {
+            students: [],
+            subjects: [],
+            scores: {},
+            subjectStats: {},
+            overallStats: {}
+        };
+
+        // DOM Elements
+        const uploadArea = document.getElementById('uploadArea');
+        const fileInput = document.getElementById('fileInput');
+        const uploadBtn = document.getElementById('uploadBtn');
+        const dashboardSection = document.getElementById('dashboardSection');
+        const loadSampleDataBtn = document.getElementById('loadSampleData');
+        const exportPdfBtn = document.getElementById('exportPdfBtn');
+        
+        // Stat elements
+        const statLearners = document.getElementById('statLearners');
+        const statSubjects = document.getElementById('statSubjects');
+        const statPassRate = document.getElementById('statPassRate');
+        const statAvgScore = document.getElementById('statAvgScore');
+        
+        // Chart instances
+        let subjectBarChart = null;
+        let passFailChart = null;
+
+        // Event Listeners
+        document.addEventListener('DOMContentLoaded', function() {
+            uploadBtn.addEventListener('click', () => fileInput.click());
+            uploadArea.addEventListener('click', () => fileInput.click());
+            fileInput.addEventListener('change', handleFileUpload);
+            loadSampleDataBtn.addEventListener('click', loadSampleData);
+            exportPdfBtn.addEventListener('click', generatePDFReport);
+            
+            // Drag and drop functionality
+            uploadArea.addEventListener('dragover', (e) => {
+                e.preventDefault();
+                uploadArea.style.borderColor = '#198754';
+                uploadArea.style.backgroundColor = 'rgba(25, 135, 84, 0.1)';
+            });
+            
+            uploadArea.addEventListener('dragleave', () => {
+                uploadArea.style.borderColor = '#0d6efd';
+                uploadArea.style.backgroundColor = 'rgba(13, 110, 253, 0.05)';
+            });
+            
+            uploadArea.addEventListener('drop', (e) => {
+                e.preventDefault();
+                uploadArea.style.borderColor = '#0d6efd';
+                uploadArea.style.backgroundColor = 'rgba(13, 110, 253, 0.05)';
+                
+                if (e.dataTransfer.files.length) {
+                    fileInput.files = e.dataTransfer.files;
+                    handleFileUpload();
+                }
+            });
+        });
+
+        /**
+         * Handles Excel file upload and triggers analysis
+         */
+        function handleFileUpload() {
+            const file = fileInput.files[0];
+            if (!file) return;
+            
+            // Validate file type
+            const validTypes = ['application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', 'application/vnd.ms-excel'];
+            if (!validTypes.includes(file.type) && !file.name.match(/\.(xlsx|xls)$/)) {
+                alert('Please upload a valid Excel file (.xlsx or .xls)');
+                return;
+            }
+            
+            const reader = new FileReader();
+            
+            reader.onload = function(e) {
+                try {
+                    const data = new Uint8Array(e.target.result);
+                    const workbook = XLSX.read(data, { type: 'array' });
+                    
+                    // Get the first worksheet
+                    const worksheet = workbook.Sheets[workbook.SheetNames[0]];
+                    
+                    // Convert to JSON
+                    const jsonData = XLSX.utils.sheet_to_json(worksheet, { header: 1 });
+                    
+                    // Process the data
+                    processExcelData(jsonData);
+                    
+                    // Show dashboard
+                    dashboardSection.classList.remove('d-none');
+                    
+                    // Scroll to dashboard
+                    dashboardSection.scrollIntoView({ behavior: 'smooth' });
+                    
+                } catch (error) {
+                    console.error('Error reading Excel file:', error);
+                    alert('Error reading the Excel file. Please ensure it is properly formatted.');
+                }
+            };
+            
+            reader.readAsArrayBuffer(file);
+        }
+
+        /**
+         * Processes Excel data and performs analysis
+         * @param {Array} data - 2D array from Excel file
+         */
+        function processExcelData(data) {
+            // Reset analysis data
+            analysisData = {
+                students: [],
+                subjects: [],
+                scores: {},
+                subjectStats: {},
+                overallStats: {}
+            };
+            
+            // Extract headers (first row)
+            const headers = data[0];
+            
+            // First column is student names
+            analysisData.subjects = headers.slice(1); // All columns except first
+            
+            // Extract student data
+            for (let i = 1; i < data.length; i++) {
+                const row = data[i];
+                if (row.length === 0) continue; // Skip empty rows
+                
+                const studentName = row[0];
+                if (!studentName) continue; // Skip rows without student name
+                
+                analysisData.students.push(studentName);
+                
+                // Store scores for each subject
+                for (let j = 0; j < analysisData.subjects.length; j++) {
+                    const subject = analysisData.subjects[j];
+                    const score = parseFloat(row[j + 1]) || 0;
+                    
+                    if (!analysisData.scores[subject]) {
+                        analysisData.scores[subject] = [];
+                    }
+                    
+                    analysisData.scores[subject].push({
+                        student: studentName,
+                        score: score
+                    });
+                }
+            }
+            
+            // Calculate statistics for each subject
+            calculateSubjectStatistics();
+            
+            // Calculate overall statistics
+            calculateOverallStatistics();
+            
+            // Update UI with results
+            updateDashboardUI();
+            
+            // Generate charts
+            createCharts();
+            
+            // Generate insights
+            generateInsights();
+        }
+
+        /**
+         * Calculates statistical measures for each subject
+         */
+        function calculateSubjectStatistics() {
+            const PASS_MARK = 50; // 50% pass mark as per Ghana education standards
+            
+            analysisData.subjects.forEach(subject => {
+                const scores = analysisData.scores[subject].map(s => s.score);
+                
+                // Mean (Average)
+                const mean = scores.reduce((a, b) => a + b, 0) / scores.length;
+                
+                // Median
+                const sortedScores = [...scores].sort((a, b) => a - b);
+                const mid = Math.floor(sortedScores.length / 2);
+                const median = sortedScores.length % 2 === 0 
+                    ? (sortedScores[mid - 1] + sortedScores[mid]) / 2 
+                    : sortedScores[mid];
+                
+                // Mode (most frequent score)
+                const frequency = {};
+                let maxFreq = 0;
+                let mode = scores[0];
+                
+                scores.forEach(score => {
+                    frequency[score] = (frequency[score] || 0) + 1;
+                    if (frequency[score] > maxFreq) {
+                        maxFreq = frequency[score];
+                        mode = score;
+                    }
+                });
+                
+                // If all frequencies are 1, there's no mode
+                if (maxFreq === 1) {
+                    mode = "No mode";
+                }
+                
+                // Highest and Lowest scores
+                const highest = Math.max(...scores);
+                const lowest = Math.min(...scores);
+                
+                // Pass count and percentage
+                const passCount = scores.filter(score => score >= PASS_MARK).length;
+                const failCount = scores.length - passCount;
+                const passPercentage = Math.round((passCount / scores.length) * 100);
+                
+                // Store subject statistics
+                analysisData.subjectStats[subject] = {
+                    mean: Math.round(mean * 10) / 10, // Round to 1 decimal place
+                    median: Math.round(median * 10) / 10,
+                    mode: mode,
+                    highest: highest,
+                    lowest: lowest,
+                    passCount: passCount,
+                    failCount: failCount,
+                    passPercentage: passPercentage,
+                    totalStudents: scores.length
+                };
+            });
+        }
+
+        /**
+         * Calculates overall class statistics
+         */
+        function calculateOverallStatistics() {
+            let allScores = [];
+            let totalPassCount = 0;
+            let totalStudents = 0;
+            
+            // Combine all scores across subjects
+            analysisData.subjects.forEach(subject => {
+                const scores = analysisData.scores[subject].map(s => s.score);
+                allScores = allScores.concat(scores);
+                totalPassCount += analysisData.subjectStats[subject].passCount;
+                totalStudents += analysisData.subjectStats[subject].totalStudents;
+            });
+            
+            // Calculate overall average
+            const overallAverage = allScores.reduce((a, b) => a + b, 0) / allScores.length;
+            
+            // Calculate overall pass rate (average of subject pass rates)
+            let totalPassRate = 0;
+            analysisData.subjects.forEach(subject => {
+                totalPassRate += analysisData.subjectStats[subject].passPercentage;
+            });
+            const overallPassRate = Math.round(totalPassRate / analysisData.subjects.length);
+            
+            analysisData.overallStats = {
+                totalStudents: analysisData.students.length,
+                totalSubjects: analysisData.subjects.length,
+                overallAverage: Math.round(overallAverage * 10) / 10,
+                overallPassRate: overallPassRate,
+                totalPassCount: totalPassCount,
+                totalFailCount: totalStudents - totalPassCount
+            };
+        }
+
+        /**
+         * Updates the dashboard UI with calculated statistics
+         */
+        function updateDashboardUI() {
+            // Update summary stats
+            statLearners.textContent = analysisData.overallStats.totalStudents;
+            statSubjects.textContent = analysisData.overallStats.totalSubjects;
+            statPassRate.textContent = `${analysisData.overallStats.overallPassRate}%`;
+            statAvgScore.textContent = analysisData.overallStats.overallAverage;
+            
+            // Update subject analysis table
+            const tableBody = document.getElementById('subjectAnalysisBody');
+            tableBody.innerHTML = '';
+            
+            analysisData.subjects.forEach(subject => {
+                const stats = analysisData.subjectStats[subject];
+                const row = document.createElement('tr');
+                
+                // Determine row color based on pass percentage
+                let rowClass = '';
+                if (stats.passPercentage >= 70) rowClass = 'table-success';
+                else if (stats.passPercentage >= 50) rowClass = 'table-warning';
+                else rowClass = 'table-danger';
+                
+                row.className = rowClass;
+                
+                row.innerHTML = `
+                    <td><strong>${subject}</strong></td>
+                    <td>${stats.mean}</td>
+                    <td>${stats.median}</td>
+                    <td>${stats.mode}</td>
+                    <td>${stats.highest}</td>
+                    <td>${stats.lowest}</td>
+                    <td>${stats.passPercentage}%</td>
+                    <td>${stats.passCount}/${stats.failCount}</td>
+                `;
+                
+                tableBody.appendChild(row);
+            });
+        }
+
+        /**
+         * Creates charts for data visualization
+         */
+        function createCharts() {
+            // Destroy existing charts if they exist
+            if (subjectBarChart) subjectBarChart.destroy();
+            if (passFailChart) passFailChart.destroy();
+            
+            const ctx1 = document.getElementById('subjectBarChart').getContext('2d');
+            const ctx2 = document.getElementById('passFailChart').getContext('2d');
+            
+            // Prepare data for subject bar chart
+            const subjectLabels = analysisData.subjects;
+            const subjectMeans = subjectLabels.map(subject => analysisData.subjectStats[subject].mean);
+            const subjectPassRates = subjectLabels.map(subject => analysisData.subjectStats[subject].passPercentage);
+            
+            // Find best and worst performing subjects for coloring
+            const maxMean = Math.max(...subjectMeans);
+            const minMean = Math.min(...subjectMeans);
+            
+            const backgroundColors = subjectMeans.map(mean => {
+                if (mean === maxMean) return 'rgba(40, 167, 69, 0.7)'; // Green for best
+                if (mean === minMean) return 'rgba(220, 53, 69, 0.7)'; // Red for worst
+                return 'rgba(13, 110, 253, 0.7)'; // Blue for others
+            });
+            
+            const borderColors = backgroundColors.map(color => color.replace('0.7', '1'));
+            
+            // Create subject performance bar chart
+            subjectBarChart = new Chart(ctx1, {
+                type: 'bar',
+                data: {
+                    labels: subjectLabels,
+                    datasets: [
+                        {
+                            label: 'Average Score',
+                            data: subjectMeans,
+                            backgroundColor: backgroundColors,
+                            borderColor: borderColors,
+                            borderWidth: 1,
+                            yAxisID: 'y'
+                        },
+                        {
+                            label: 'Pass Rate %',
+                            data: subjectPassRates,
+                            backgroundColor: 'rgba(255, 193, 7, 0.5)',
+                            borderColor: 'rgba(255, 193, 7, 1)',
+                            borderWidth: 1,
+                            type: 'line',
+                            yAxisID: 'y1'
+                        }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            position: 'top',
+                        },
+                        tooltip: {
+                            mode: 'index',
+                            intersect: false
+                        }
+                    },
+                    scales: {
+                        y: {
+                            type: 'linear',
+                            display: true,
+                            position: 'left',
+                            title: {
+                                display: true,
+                                text: 'Average Score'
+                            },
+                            min: 0,
+                            max: 100
+                        },
+                        y1: {
+                            type: 'linear',
+                            display: true,
+                            position: 'right',
+                            title: {
+                                display: true,
+                                text: 'Pass Rate %'
+                            },
+                            min: 0,
+                            max: 100,
+                            grid: {
+                                drawOnChartArea: false
+                            }
+                        }
+                    }
+                }
+            });
+            
+            // Create pass/fail pie chart
+            passFailChart = new Chart(ctx2, {
+                type: 'pie',
+                data: {
+                    labels: ['Passed', 'Failed'],
+                    datasets: [{
+                        data: [
+                            analysisData.overallStats.totalPassCount, 
+                            analysisData.overallStats.totalFailCount
+                        ],
+                        backgroundColor: [
+                            'rgba(40, 167, 69, 0.7)',
+                            'rgba(220, 53, 69, 0.7)'
+                        ],
+                        borderColor: [
+                            'rgba(40, 167, 69, 1)',
+                            'rgba(220, 53, 69, 1)'
+                        ],
+                        borderWidth: 1
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            position: 'bottom'
+                        },
+                        tooltip: {
+                            callbacks: {
+                                label: function(context) {
+                                    const label = context.label || '';
+                                    const value = context.raw || 0;
+                                    const total = context.dataset.data.reduce((a, b) => a + b, 0);
+                                    const percentage = Math.round((value / total) * 100);
+                                    return `${label}: ${value} (${percentage}%)`;
+                                }
+                            }
+                        }
+                    }
+                }
+            });
+        }
+
+        /**
+         * Generates automated insights based on analysis
+         */
+        function generateInsights() {
+            const insightsContainer = document.getElementById('insightsContainer');
+            insightsContainer.innerHTML = '';
+            
+            // Find best and worst performing subjects
+            let bestSubject = analysisData.subjects[0];
+            let worstSubject = analysisData.subjects[0];
+            let highestMean = analysisData.subjectStats[bestSubject].mean;
+            let lowestMean = analysisData.subjectStats[worstSubject].mean;
+            
+            analysisData.subjects.forEach(subject => {
+                const mean = analysisData.subjectStats[subject].mean;
+                if (mean > highestMean) {
+                    highestMean = mean;
+                    bestSubject = subject;
+                }
+                if (mean < lowestMean) {
+                    lowestMean = mean;
+                    worstSubject = subject;
+                }
+            });
+            
+            // Find subject with highest and lowest pass rates
+            let bestPassSubject = analysisData.subjects[0];
+            let worstPassSubject = analysisData.subjects[0];
+            let highestPassRate = analysisData.subjectStats[bestPassSubject].passPercentage;
+            let lowestPassRate = analysisData.subjectStats[worstPassSubject].passPercentage;
+            
+            analysisData.subjects.forEach(subject => {
+                const passRate = analysisData.subjectStats[subject].passPercentage;
+                if (passRate > highestPassRate) {
+                    highestPassRate = passRate;
+                    bestPassSubject = subject;
+                }
+                if (passRate < lowestPassRate) {
+                    lowestPassRate = passRate;
+                    worstPassSubject = subject;
+                }
+            });
+            
+            // Overall performance assessment
+            let overallAssessment = '';
+            let overallClass = '';
+            
+            if (analysisData.overallStats.overallPassRate >= 80) {
+                overallAssessment = 'excellent';
+                overallClass = 'success';
+            } else if (analysisData.overallStats.overallPassRate >= 60) {
+                overallAssessment = 'good';
+                overallClass = 'success';
+            } else if (analysisData.overallStats.overallPassRate >= 50) {
+                overallAssessment = 'average';
+                overallClass = 'warning';
+            } else {
+                overallAssessment = 'below average and requires immediate attention';
+                overallClass = 'warning';
+            }
+            
+            // Create insight elements
+            const insights = [
+                {
+                    type: 'info',
+                    title: 'Overall Performance',
+                    content: `The class has an overall pass rate of <strong>${analysisData.overallStats.overallPassRate}%</strong> with an average score of <strong>${analysisData.overallStats.overallAverage}</strong>. This indicates <strong>${overallAssessment}</strong> performance.`
+                },
+                {
+                    type: 'success',
+                    title: 'Best Performing Subject',
+                    content: `<strong>${bestSubject}</strong> is the best performing subject with an average score of <strong>${highestMean}</strong> and a pass rate of <strong>${analysisData.subjectStats[bestSubject].passPercentage}%</strong>. Consider sharing teaching strategies used in this subject with other teachers.`
+                },
+                {
+                    type: 'warning',
+                    title: 'Subject Requiring Attention',
+                    content: `<strong>${worstSubject}</strong> has the lowest average score (<strong>${lowestMean}</strong>) and a pass rate of <strong>${analysisData.subjectStats[worstSubject].passPercentage}%</strong>. Additional teaching support or remedial classes may be needed for this subject.`
+                },
+                {
+                    type: 'info',
+                    title: 'Recommendations for Improvement',
+                    content: `1. Focus on <strong>${worstSubject}</strong> with targeted interventions.<br>
+                    2. Consider peer learning groups for subjects with lower performance.<br>
+                    3. Schedule regular formative assessments to track progress.<br>
+                    4. Share successful teaching methods from <strong>${bestSubject}</strong> across subjects.`
+                }
+            ];
+            
+            // Add each insight to the container
+            insights.forEach(insight => {
+                const insightElement = document.createElement('div');
+                insightElement.className = `insight-box ${insight.type === 'success' ? 'success' : insight.type === 'warning' ? 'warning' : ''}`;
+                insightElement.innerHTML = `
+                    <h5 class="mb-2">${insight.title}</h5>
+                    <p class="mb-0">${insight.content}</p>
+                `;
+                insightsContainer.appendChild(insightElement);
+            });
+        }
+
+        /**
+         * Loads sample data for demonstration
+         */
+        function loadSampleData() {
+            // Sample data for demonstration
+            const sampleData = [
+                ["Student Name", "Mathematics", "English Language", "Science", "Social Studies", "ICT"],
+                ["Ama Asante", 78, 85, 72, 68, 90],
+                ["Kojo Mensah", 45, 62, 58, 52, 70],
+                ["Esi Boateng", 82, 76, 80, 85, 88],
+                ["Kwame Osei", 35, 48, 42, 40, 55],
+                ["Abena Agyemang", 90, 88, 85, 82, 92],
+                ["Yaw Appiah", 60, 65, 58, 62, 75],
+                ["Akosua Danquah", 72, 70, 68, 65, 80],
+                ["Kofi Ansah", 40, 55, 48, 45, 60],
+                ["Adwoa Bekoe", 85, 80, 78, 75, 85],
+                ["Samuel Darko", 58, 62, 55, 60, 68]
+            ];
+            
+            // Process the sample data
+            processExcelData(sampleData);
+            
+            // Show dashboard
+            dashboardSection.classList.remove('d-none');
+            
+            // Scroll to dashboard
+            dashboardSection.scrollIntoView({ behavior: 'smooth' });
+            
+            // Show success message
+            alert('Sample data loaded successfully! You can now explore the analysis features.');
+        }
+
+        /**
+         * Generates and downloads a PDF report
+         */
+        function generatePDFReport() {
+            // Initialize jsPDF
+            const { jsPDF } = window.jspdf;
+            const doc = new jsPDF();
+            
+            // Set document properties
+            doc.setProperties({
+                title: 'Learners Score Analysis Report',
+                subject: 'Academic Performance Analysis',
+                author: 'Ghana School Performance Analyzer',
+                keywords: 'education, analysis, ghana, ges, waec',
+                creator: 'Ghana School Performance Analyzer'
+            });
+            
+            // Report title
+            doc.setFontSize(20);
+            doc.setTextColor(13, 110, 253);
+            doc.text('LEARNERS SCORE ANALYSIS REPORT', 105, 20, { align: 'center' });
+            
+            doc.setFontSize(12);
+            doc.setTextColor(0, 0, 0);
+            doc.text('Prepared by Ghana School Performance Analyzer', 105, 30, { align: 'center' });
+            
+            // Date
+            const today = new Date();
+            const dateStr = today.toLocaleDateString('en-GB', {
+                day: 'numeric',
+                month: 'long',
+                year: 'numeric'
+            });
+            doc.setFontSize(10);
+            doc.text(`Report Date: ${dateStr}`, 105, 38, { align: 'center' });
+            
+            // School Information (placeholder)
+            doc.setFontSize(11);
+            doc.text('School: [School Name]', 20, 50);
+            doc.text('Class: [Class/Form]', 20, 57);
+            doc.text('Term: [Term]', 20, 64);
+            doc.text('Academic Year: [Year]', 20, 71);
+            
+            // Summary statistics
+            doc.setFontSize(12);
+            doc.setTextColor(13, 110, 253);
+            doc.text('ASSESSMENT SUMMARY', 20, 85);
+            
+            doc.setDrawColor(13, 110, 253);
+            doc.line(20, 87, 190, 87);
+            
+            doc.setFontSize(10);
+            doc.setTextColor(0, 0, 0);
+            doc.text(`Total Learners: ${analysisData.overallStats.totalStudents}`, 20, 95);
+            doc.text(`Subjects Offered: ${analysisData.overallStats.totalSubjects}`, 70, 95);
+            doc.text(`Overall Pass Rate: ${analysisData.overallStats.overallPassRate}%`, 120, 95);
+            doc.text(`Average Score: ${analysisData.overallStats.overallAverage}`, 170, 95);
+            
+            // Subject analysis table
+            doc.setFontSize(12);
+            doc.setTextColor(13, 110, 253);
+            doc.text('SUBJECT PERFORMANCE ANALYSIS', 20, 110);
+            
+            doc.setDrawColor(13, 110, 253);
+            doc.line(20, 112, 190, 112);
+            
+            // Prepare table data
+            const tableData = [];
+            analysisData.subjects.forEach(subject => {
+                const stats = analysisData.subjectStats[subject];
+                tableData.push([
+                    subject,
+                    stats.mean.toString(),
+                    stats.median.toString(),
+                    typeof stats.mode === 'number' ? stats.mode.toString() : stats.mode,
+                    stats.highest.toString(),
+                    stats.lowest.toString(),
+                    `${stats.passPercentage}%`,
+                    `${stats.passCount}/${stats.failCount}`
+                ]);
+            });
+            
+            // Create the table
+            doc.autoTable({
+                startY: 115,
+                head: [['Subject', 'Mean', 'Median', 'Mode', 'Highest', 'Lowest', 'Pass %', 'Pass/Fail']],
+                body: tableData,
+                theme: 'striped',
+                headStyles: { fillColor: [13, 110, 253] },
+                columnStyles: {
+                    0: { cellWidth: 35 },
+                    6: { cellWidth: 20 },
+                    7: { cellWidth: 25 }
+                },
+                margin: { left: 20 }
+            });
+            
+            // Insights and Recommendations
+            const finalY = doc.lastAutoTable.finalY + 10;
+            doc.setFontSize(12);
+            doc.setTextColor(13, 110, 253);
+            doc.text('KEY INSIGHTS & RECOMMENDATIONS', 20, finalY);
+            
+            doc.setDrawColor(13, 110, 253);
+            doc.line(20, finalY + 2, 190, finalY + 2);
+            
+            // Find best and worst subjects for insights
+            let bestSubject = analysisData.subjects[0];
+            let worstSubject = analysisData.subjects[0];
+            let highestMean = analysisData.subjectStats[bestSubject].mean;
+            let lowestMean = analysisData.subjectStats[worstSubject].mean;
+            
+            analysisData.subjects.forEach(subject => {
+                const mean = analysisData.subjectStats[subject].mean;
+                if (mean > highestMean) {
+                    highestMean = mean;
+                    bestSubject = subject;
+                }
+                if (mean < lowestMean) {
+                    lowestMean = mean;
+                    worstSubject = subject;
+                }
+            });
+            
+            // Prepare insights text
+            const insightsText = [
+                `1. Overall Performance: The class achieved an overall pass rate of ${analysisData.overallStats.overallPassRate}% with an average score of ${analysisData.overallStats.overallAverage}.`,
+                `2. Best Performing Subject: ${bestSubject} is the strongest subject with an average score of ${highestMean}.`,
+                `3. Subject Requiring Attention: ${worstSubject} needs improvement with an average score of ${lowestMean}.`,
+                `4. Recommendations:`,
+                `   • Implement targeted support for ${worstSubject}`,
+                `   • Share effective teaching strategies from ${bestSubject}`,
+                `   • Consider remedial classes for learners scoring below 50%`,
+                `   • Increase practical activities in subjects with lower performance`,
+                `   • Schedule regular formative assessments to monitor progress`
+            ];
+            
+            // Add insights to PDF
+            doc.setFontSize(10);
+            doc.setTextColor(0, 0, 0);
+            let yPos = finalY + 10;
+            
+            insightsText.forEach(line => {
+                if (yPos > 270) {
+                    doc.addPage();
+                    yPos = 20;
+                }
+                doc.text(line, 25, yPos);
+                yPos += 7;
+            });
+            
+            // Footer
+            const pageCount = doc.internal.getNumberOfPages();
+            for (let i = 1; i <= pageCount; i++) {
+                doc.setPage(i);
+                doc.setFontSize(8);
+                doc.setTextColor(128, 128, 128);
+                doc.text(`Page ${i} of ${pageCount}`, 105, 285, { align: 'center' });
+                doc.text('Ghana School Performance Analyzer - Aligned with GES/WAEC Assessment Practices', 105, 290, { align: 'center' });
+            }
+            
+            // Download the PDF
+            doc.save(`Learners-Performance-Report-${dateStr.replace(/ /g, '-')}.pdf`);
+        }
+    </script>
+</body>
+</html>
